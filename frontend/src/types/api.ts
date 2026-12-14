@@ -751,6 +751,38 @@ export interface AssetStats {
   histogram?: { lo: number | null; hi: number | null; count: number }[];
 }
 
+export interface SeasonBucket {
+  label: string;
+  n: number;
+  mean_pct: number | null;
+  median_pct: number | null;
+  up_pct: number | null;
+  /** mean ÷ standard error; |t| below `notable_t` is well within chance */
+  t: number | null;
+  /** true when |t| ≥ notable_t and the bucket holds at least min_bucket returns */
+  notable: boolean;
+  few: boolean;
+}
+
+export interface SeasonView {
+  n: number;
+  start?: string;
+  end?: string;
+  buckets: SeasonBucket[];
+  note?: string;
+}
+
+export interface Seasonality {
+  symbol: string;
+  min_returns: number;
+  notable_t: number;
+  min_bucket: number;
+  meta: DataMeta;
+  weekday: SeasonView;
+  month: SeasonView;
+  hour: SeasonView;
+}
+
 /** One row of the Markets performance view; `note` instead of numbers when prices or history are missing. */
 export interface AssetPerformance {
   symbol: string;

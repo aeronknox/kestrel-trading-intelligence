@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from datetime import timedelta
 
 import pandas as pd
 from fastapi import APIRouter, Query, Response
@@ -8,6 +9,7 @@ from app.api.deps import CurrentUser, DbSession, rate_limit
 from app.core.exceptions import AppError, PermissionDeniedError, ValidationFailedError
 from app.indicators.technical import add_standard_indicators, candles_to_frame, columns_to_points, latest_snapshot
 from app.market_data import return_stats as rs
+from app.market_data import seasonality as seas
 from app.market_data.providers.base import TIMEFRAMES
 from app.market_data.service import MarketDataService
 from app.models.enums import AssetClass
@@ -149,6 +151,22 @@ async def history_coverage(symbol: str, db: DbSession, _: CurrentUser, timeframe
     if timeframe not in TIMEFRAMES:
         raise ValidationFailedError(f"Unsupported timeframe '{timeframe}'", details={"allowed": list(TIMEFRAMES)})
     return {"symbol": symbol.upper(), "timeframe": timeframe, **await svc.history_coverage(await svc.get_asset(symbol), timeframe)}
+
+
+@router.get("/assets/{symbol}/seasonality", dependencies=[rate_limit("backtest", "compute_rate_limit_per_minute")])
+async def asset_seasonality(symbol: str, db: DbSession, _: CurrentUser) -> dict:
+    """Average return by weekday and calendar month (up to 2000 closed daily candles) and by UTC hour (up to 2000
+    closed hourly candles), with each bucket's sample size and t-statistic. Past averages, not a forecast."""
+    svc = MarketDataService(db)
+    asset = await svc.get_asset(symbol)
+    daily = await svc.get_candles(asset, "1d", limit=2000)
+    hourly = await svc.get_candles(asset, "1h", limit=2000)
+    d = seas.closed_closes(daily.candles, timedelta(days=1))
+    h = seas.closed_closes(hourly.candles, timedelta(hours=1))
+    return {
+        "symbol": asset.symbol, "min_returns": seas.MIN_RETURNS, "notable_t": seas.NOTABLE_T, "min_bucket": seas.MIN_BUCKET, "meta": daily.meta(),
+        "weekday": seas.by_weekday(d), "month": seas.by_month(d), "hour": seas.by_hour(h),
+    }  # fmt: skip
 
 
 @router.get("/assets/{symbol}/stats")

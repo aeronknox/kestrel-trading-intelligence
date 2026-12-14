@@ -20,6 +20,7 @@ import {
   YAxis,
 } from "recharts";
 
+import type { SeasonBucket } from "@/types/api";
 import { formatDate, formatDateTime, formatPct, formatUsd, timeAxisFormatter, usdAxisFormatter } from "@/lib/format";
 
 const axisProps = {
@@ -209,6 +210,39 @@ export function ContributionBars({ data, height = 200 }: { data: { name: string;
         <Bar dataKey="value" radius={3} isAnimationActive={false}>
           {data.map((d) => (
             <Cell key={d.name} fill={d.value >= 0 ? "var(--gain)" : "var(--loss)"} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Average return per bucket; buckets that could easily be chance (|t| < 2) are drawn faint. */
+export function SeasonalityBars({ buckets, height = 200 }: { buckets: SeasonBucket[]; height?: number }) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={buckets} margin={{ top: 10, right: 4, bottom: 0, left: -8 }} barCategoryGap="15%">
+        <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+        <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" />
+        <YAxis {...axisProps} width={52} tickFormatter={(v: number) => `${+v.toFixed(2)}%`} />
+        <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
+        <Tooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+          content={({ active, payload }) => {
+            const b = active ? (payload?.[0]?.payload as SeasonBucket | undefined) : undefined;
+            return b ? (
+              <TooltipBox>
+                <div className="mb-0.5 font-medium">{b.label}</div>
+                <div>Average {formatPct(b.mean_pct, 3)} · median {formatPct(b.median_pct, 3)}</div>
+                <div>Rose {formatPct(b.up_pct, 0, false)} of {b.n} times</div>
+                <div className="text-muted-foreground">t = {b.t == null ? "—" : b.t.toFixed(2)}{b.notable ? "" : " (could easily be chance)"}</div>
+              </TooltipBox>
+            ) : null;
+          }}
+        />
+        <Bar dataKey="mean_pct" radius={2} isAnimationActive={false}>
+          {buckets.map((b) => (
+            <Cell key={b.label} fill={(b.mean_pct ?? 0) >= 0 ? "var(--gain)" : "var(--loss)"} fillOpacity={b.notable ? 1 : 0.35} />
           ))}
         </Bar>
       </BarChart>

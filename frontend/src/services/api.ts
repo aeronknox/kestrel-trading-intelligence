@@ -5,6 +5,7 @@
  */
 import { validationMessage } from "@/lib/validation-message";
 import type {
+  Seasonality,
   MarketPerformance,
   AssetCompare,
   AssetStats,
@@ -182,6 +183,7 @@ export const api = {
       get<CandlesResponse>(`/market/assets/${encodeURIComponent(symbol)}/candles`, { timeframe, limit }),
     sentiment: () => get<Sentiment>("/market/sentiment"),
     performance: () => get<MarketPerformance>("/market/performance"),
+    seasonality: (symbol: string) => get<Seasonality>(`/market/assets/${encodeURIComponent(symbol)}/seasonality`),
     compare: (symbols: string[], days: number) => get<AssetCompare>("/market/compare", { symbols: symbols.join(","), days }),
     stats: (symbol: string, days: number) => get<AssetStats>(`/market/assets/${encodeURIComponent(symbol)}/stats`, { days }),
     history: (symbol: string, timeframe: Timeframe) =>

@@ -163,6 +163,11 @@ await step("asset detail timeframe + overlay toggles", async () => {
   await page.getByRole("radio", { name: "90d", exact: true }).click();
   await page.getByText(/^of \d+ days$/).waitFor();
   if ((await page.locator(".recharts-bar-rectangle").count()) < 3) throw new Error("return histogram missing");
+  // Seasonality: by weekday by default, then by UTC hour, each with how many returns and a verdict on chance.
+  await page.getByText("Seasonality", { exact: true }).scrollIntoViewIfNeeded();
+  await page.getByText(/^\d+ daily returns, .* – .*\. (None of these averages|Stands out from chance)/).waitFor();
+  await page.getByRole("radio", { name: "Hour (UTC)" }).click();
+  await page.getByText(/^\d+ hourly returns, .* – .*\. (None of these averages|Stands out from chance)/).waitFor();
 });
 
 await step("compare assets side by side", async () => {
