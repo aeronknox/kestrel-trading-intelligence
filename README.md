@@ -203,12 +203,12 @@ cd backend && python -m app.cli promote-admin you@example.com    # or demote-adm
 ### Tests
 
 ```bash
-cd backend  && pytest                  # 321 tests: indicators (incl. Wilder reference values),
+cd backend  && pytest                  # 326 tests: indicators (incl. Wilder reference values),
                                        # backtester (long and short), optimization and walk-forward
                                        # look-ahead checks, multi-asset tests, ML leakage, signals,
                                        # auth/RBAC, email tokens, demo sandboxes, rate limiting,
                                        # paper-trading accounting, history loading, the live price
-                                       # stream (fake feed), alerts, CSV export, metrics, OpenAI tool loop
+                                       # stream (fake feed), alerts, return statistics, CSV export, metrics, OpenAI tool loop
 cd backend  && ruff check . && mypy    # lint + type check
 cd backend  && python scripts/loadtest.py --url http://localhost:8000 --users 20
                                        # load test: concurrent demo visitors browsing the API

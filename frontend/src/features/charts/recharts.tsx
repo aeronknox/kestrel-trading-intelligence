@@ -216,6 +216,40 @@ export function ContributionBars({ data, height = 200 }: { data: { name: string;
   );
 }
 
+/** Count of daily returns per bin; the end bins also hold everything beyond them. */
+export function ReturnHistogram({ bins, height = 180 }: { bins: { lo: number | null; hi: number | null; count: number }[]; height?: number }) {
+  const label = (b: { lo: number | null; hi: number | null }) =>
+    b.lo === null ? `≤ ${b.hi}%` : b.hi === null ? `≥ ${b.lo}%` : `${b.lo}% to ${b.hi}%`;
+  const data = bins.map((b) => ({ ...b, name: label(b), mid: b.lo === null ? b.hi! : b.hi === null ? b.lo : (b.lo + b.hi) / 2 }));
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data} margin={{ top: 10, right: 4, bottom: 0, left: -8 }} barCategoryGap={1}>
+        {/* Each bar is labelled at its middle; the end bars by the edge everything beyond lands on. */}
+        <XAxis dataKey="name" {...axisProps} interval="preserveStartEnd" tickFormatter={(_: string, i: number) => {
+          const b = data[i];
+          return b ? (b.lo === null ? `≤${b.hi}` : b.hi === null ? `≥${b.lo}` : `${+b.mid.toFixed(2)}`) : "";
+        }} />
+        <YAxis {...axisProps} allowDecimals={false} width={44} />
+        <Tooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+          content={({ active, payload }) =>
+            active && payload?.[0] ? (
+              <TooltipBox>
+                {payload[0].payload.name}: <span className="font-medium">{payload[0].value as number} days</span>
+              </TooltipBox>
+            ) : null
+          }
+        />
+        <Bar dataKey="count" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+          {data.map((d) => (
+            <Cell key={d.name} fill={d.mid >= 0 ? "var(--gain)" : "var(--loss)"} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
 export function Sparkline({ values, height = 32, positive }: { values: number[]; height?: number; positive?: boolean }) {
   const up = positive ?? (values.length > 1 && values[values.length - 1]! >= values[0]!);
   const data = values.map((v, i) => ({ i, v }));

@@ -6,6 +6,7 @@ from pydantic_core import to_json
 from app.api.deps import CurrentUser, DbSession
 from app.core.exceptions import PermissionDeniedError, ValidationFailedError
 from app.indicators.technical import add_standard_indicators, candles_to_frame, columns_to_points, latest_snapshot
+from app.market_data import return_stats as rs
 from app.market_data.providers.base import TIMEFRAMES
 from app.market_data.service import MarketDataService
 from app.models.enums import AssetClass
@@ -146,6 +147,20 @@ async def history_coverage(symbol: str, db: DbSession, _: CurrentUser, timeframe
     if timeframe not in TIMEFRAMES:
         raise ValidationFailedError(f"Unsupported timeframe '{timeframe}'", details={"allowed": list(TIMEFRAMES)})
     return {"symbol": symbol.upper(), "timeframe": timeframe, **await svc.history_coverage(await svc.get_asset(symbol), timeframe)}
+
+
+@router.get("/assets/{symbol}/stats")
+async def asset_stats(symbol: str, db: DbSession, _: CurrentUser, days: int = Query(365, ge=30, le=1000)) -> dict:
+    """Return statistics from the last `days` closed daily candles: volatility, up days, best/worst day, drawdown."""
+    svc = MarketDataService(db)
+    asset = await svc.get_asset(symbol)
+    series = await svc.get_candles(asset, "1d", limit=days + 2)
+    closes = rs.closed_daily_closes(series.candles).tail(days + 1)
+    base = {"symbol": asset.symbol, "days": days, "min_days": rs.MIN_DAYS, "meta": series.meta()}
+    try:
+        return base | rs.return_stats(closes, asset.asset_class)
+    except ValueError as exc:
+        return base | {"days_used": max(len(closes) - 1, 0), "note": str(exc)}
 
 
 @router.get("/sentiment", response_model=SentimentOut)

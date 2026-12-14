@@ -717,6 +717,40 @@ export type ResearchRun = ResearchSummary & { request: ResearchRequest & { symbo
     | { kind: "portfolio"; result: PortfolioResult }
   );
 
+export interface DayMove {
+  date: string;
+  pct: number;
+}
+
+/** Return statistics from closed daily candles. Fields past `note` are absent when there were too few days. */
+export interface AssetStats {
+  symbol: string;
+  days: number;
+  min_days: number;
+  meta: DataMeta;
+  days_used: number;
+  note?: string;
+  start?: string;
+  end?: string;
+  last_close?: number;
+  returns?: Record<"7d" | "30d" | "90d" | "365d", number | null>;
+  window_return_pct?: number;
+  mean_daily_pct?: number;
+  median_daily_pct?: number;
+  volatility_daily_pct?: number;
+  volatility_annual_pct?: number;
+  days_per_year?: number;
+  up_days_pct?: number;
+  best_day?: DayMove;
+  worst_day?: DayMove;
+  max_drawdown_pct?: number;
+  max_drawdown_peak?: string;
+  max_drawdown_trough?: string;
+  below_high_pct?: number;
+  moves_over_2std?: number;
+  histogram?: { lo: number | null; hi: number | null; count: number }[];
+}
+
 export interface HistoryCoverage {
   symbol: string;
   timeframe: Timeframe;

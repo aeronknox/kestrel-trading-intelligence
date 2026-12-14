@@ -23,6 +23,7 @@ import { TIMEFRAMES, type Timeframe } from "@/types/api";
 import { PriceAlertButton } from "@/features/alerts/price-alerts";
 
 import { IndicatorPanel } from "./indicator-panel";
+import { ReturnStatsCard } from "./return-stats-card";
 import { useWatchlist } from "./use-watchlist";
 
 const OVERLAYS: { key: Overlay; label: string }[] = [
@@ -188,6 +189,7 @@ export function AssetDetailView({ symbol }: { symbol: string }) {
         </Card>
         {candles.data ? <IndicatorPanel latest={candles.data.latest} /> : <Skeleton className="h-[520px] rounded-xl" />}
       </div>
+      <ReturnStatsCard symbol={symbol} />
     </div>
   );
 }

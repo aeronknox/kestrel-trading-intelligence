@@ -5,6 +5,7 @@
  */
 import { validationMessage } from "@/lib/validation-message";
 import type {
+  AssetStats,
   SignedInSession,
   PriceAlert,
   AlertEventsPage,
@@ -178,6 +179,7 @@ export const api = {
     candles: (symbol: string, timeframe: Timeframe, limit = 300) =>
       get<CandlesResponse>(`/market/assets/${encodeURIComponent(symbol)}/candles`, { timeframe, limit }),
     sentiment: () => get<Sentiment>("/market/sentiment"),
+    stats: (symbol: string, days: number) => get<AssetStats>(`/market/assets/${encodeURIComponent(symbol)}/stats`, { days }),
     history: (symbol: string, timeframe: Timeframe) =>
       get<HistoryCoverage>(`/market/assets/${encodeURIComponent(symbol)}/history`, { timeframe }),
   },

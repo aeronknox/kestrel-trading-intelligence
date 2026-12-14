@@ -146,6 +146,13 @@ await step("asset detail timeframe + overlay toggles", async () => {
   await page.getByRole("button", { name: "MACD" }).click();
   await page.waitForTimeout(2500);
   if ((await page.locator("canvas").count()) < 2) throw new Error("chart canvas missing");
+  // Return statistics from closed daily candles, with a histogram of daily returns.
+  await page.getByText("Return statistics").scrollIntoViewIfNeeded();
+  await page.getByText("Volatility (annualized)").waitFor();
+  await page.getByText(/^Now [+-]?[\d.]+% from its high in this window\./).waitFor();
+  await page.getByRole("radio", { name: "90d", exact: true }).click();
+  await page.getByText(/^of \d+ days$/).waitFor();
+  if ((await page.locator(".recharts-bar-rectangle").count()) < 3) throw new Error("return histogram missing");
 });
 
 await step("price alert set, listed and deleted", async () => {
