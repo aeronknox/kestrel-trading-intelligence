@@ -13,6 +13,7 @@ from app.database.base import utcnow
 from app.market_data.service import MarketDataService
 from app.models.enums import OrderStatus
 from app.models.paper import PaperPortfolio, SimulatedOrder
+from app.paper_trading import correlation as corr_mod
 from app.paper_trading.service import QTY_EPSILON, PaperTradingService
 from app.schemas.market import AssetOut
 from app.schemas.paper import (
@@ -276,6 +277,25 @@ async def pnl_calendar(user: CurrentUser, db: DbSession, tz: str = Query("UTC", 
         best_day=max(traded, key=lambda d: d.realized_pnl) if traded and max(d.realized_pnl for d in traded) > 0 else None,
         worst_day=min(traded, key=lambda d: d.realized_pnl) if traded and min(d.realized_pnl for d in traded) < 0 else None,
     )  # fmt: skip
+
+
+@router.get("/correlation", dependencies=[rate_limit("backtest", "compute_rate_limit_per_minute")])
+async def holdings_correlation(user: CurrentUser, db: DbSession, days: int = Query(90, ge=30, le=365)) -> dict:
+    """How the assets you hold moved together: correlation of daily returns over the last `days` days."""
+    _, pf = await _service_and_portfolio(db, user.id)
+    held = [p.asset for p in pf.positions if abs(p.quantity) > QTY_EPSILON]
+    base = {"days": days, "min_days": corr_mod.MIN_DAYS, "symbols": [a.symbol for a in held]}
+    if len(held) < 2:
+        return base | {"note": "Hold at least two assets to compare how they move together."}
+    returns, meta = await corr_mod.daily_returns(MarketDataService(db), held, days)
+    if len(returns) < corr_mod.MIN_DAYS or returns.shape[1] < 2:
+        return base | {"meta": meta, "days_used": len(returns),
+                       "note": f"Only {len(returns)} days of prices shared by these assets; at least {corr_mod.MIN_DAYS} are needed."}  # fmt: skip
+    first, last = returns.index[0], returns.index[-1]
+    return base | corr_mod.correlation(returns) | {
+        "meta": meta, "days_used": len(returns), "start": first.isoformat() if hasattr(first, "isoformat") else str(first),
+        "end": last.isoformat() if hasattr(last, "isoformat") else str(last),
+    }  # fmt: skip
 
 
 @router.get("/analytics")

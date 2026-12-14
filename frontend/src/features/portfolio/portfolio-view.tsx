@@ -17,6 +17,7 @@ import { BENCHMARK, TF_SECONDS, benchmarkTimeframe, buyAndHold } from "@/lib/ben
 import { formatNumber, formatPct, formatUsd, pnlClass } from "@/lib/format";
 import { api } from "@/services/api";
 
+import { CorrelationCard } from "./correlation-card";
 import { PnlCalendarCard } from "./pnl-calendar";
 
 /** Percent below the running peak at each point. */
@@ -184,6 +185,7 @@ export function PortfolioView() {
           </Card>
         </div>
         <PnlCalendarCard />
+        <CorrelationCard holdings={p.positions.length} />
       </div>
     </>
   );

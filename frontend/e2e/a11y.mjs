@@ -72,6 +72,10 @@ for (const side of ["buy", "sell"]) {
   const resp = await page.request.post(`${BASE}/api/v1/paper/orders`, { data: { symbol: "SOL-USD", side, order_type: "market", quantity: 1 } });
   if (!resp.ok()) throw new Error(`paper ${side} failed: ${resp.status()} ${await resp.text()}`);
 }
+// Two holdings, so the portfolio's correlation matrix is drawn (and checked).
+for (const [symbol, quantity] of [["BTC-USD", 0.001], ["ETH-USD", 0.05]]) {
+  await page.request.post(`${BASE}/api/v1/paper/orders`, { data: { symbol, side: "buy", order_type: "market", quantity } });
+}
 
 const pages = ["/dashboard", "/markets", "/markets?view=heatmap", "/markets/BTC-USD", "/analysis", "/assistant", "/strategies", `/strategies/${sid}`,
   "/strategies/new", "/backtests", `/backtests/${backtests[0].id}`, "/research", "/research/new", `/research/${sweep.id}`,

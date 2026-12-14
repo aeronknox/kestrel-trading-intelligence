@@ -995,3 +995,17 @@ export interface RebalancePlan {
   cash_after_pct: number;
   drift_band_usd: number;
 }
+
+/** How held assets moved together; matrix and friends are absent (with a note) when there isn't enough. */
+export interface HoldingsCorrelation {
+  days: number;
+  min_days: number;
+  symbols: string[];
+  note?: string;
+  days_used?: number;
+  matrix?: (number | null)[][];
+  average?: number | null;
+  most_correlated?: { a: string; b: string; correlation: number }[];
+  high_pairs?: number;
+  meta?: DataMeta | null;
+}
