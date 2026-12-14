@@ -1,13 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Search, Star } from "lucide-react";
+import { GitCompare, Search, Star } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { DataSource } from "@/components/common/finance";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/common/states";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { Input } from "@/components/ui/primitives";
@@ -41,7 +43,12 @@ export function MarketsView() {
 
   return (
     <>
-      <PageHeader title="Markets" description="Live crypto prices and 24h statistics. Stocks and forex providers can be added via the provider interface." actions={<AddAssetDialog />} />
+      <PageHeader title="Markets" description="Live crypto prices and 24h statistics. Stocks and forex providers can be added via the provider interface." actions={
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" asChild><Link href="/markets/compare?symbols=BTC-USD,ETH-USD"><GitCompare /> Compare</Link></Button>
+          <AddAssetDialog />
+        </div>
+      } />
       <Card>
         <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center">
           <Segmented value={tab} onValueChange={(v) => setTab(v as typeof tab)} label="Show">

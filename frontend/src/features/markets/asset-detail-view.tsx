@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BrainCircuit, Star, Wallet } from "lucide-react";
+import { ArrowLeft, BrainCircuit, GitCompare, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -115,6 +115,11 @@ export function AssetDetailView({ symbol }: { symbol: string }) {
               <Star className={cn(isWatched && "fill-warn text-warn")} /> {isWatched ? "Watching" : "Watch"}
             </Button>
             <PriceAlertButton symbol={symbol} price={live?.price} />
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/markets/compare?symbols=${symbol === "BTC-USD" ? "BTC-USD,ETH-USD" : `${symbol},BTC-USD`}`}>
+                <GitCompare /> Compare
+              </Link>
+            </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href={`/paper-trading?symbol=${symbol}`}>
                 <Wallet /> Paper trade

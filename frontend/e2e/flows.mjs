@@ -155,6 +155,22 @@ await step("asset detail timeframe + overlay toggles", async () => {
   if ((await page.locator(".recharts-bar-rectangle").count()) < 3) throw new Error("return histogram missing");
 });
 
+await step("compare assets side by side", async () => {
+  await page.goto(`${BASE}/markets/ETH-USD`);
+  await page.getByRole("link", { name: "Compare" }).click();
+  await page.waitForURL(/\/markets\/compare\?symbols=ETH-USD,BTC-USD$/);
+  await page.getByRole("heading", { name: /^Change since / }).waitFor();
+  await page.getByRole("cell", { name: /^[+-]?[\d.]+%$/ }).first().waitFor(); // a return per asset
+  await page.getByText(/^ETH-USD · BTC-USD$/).waitFor(); // their correlation
+  await page.getByLabel("Add an asset").selectOption("SOL-USD");
+  await page.waitForURL(/symbols=ETH-USD,BTC-USD,SOL-USD$/);
+  await page.getByRole("columnheader", { name: "SOL-USD" }).waitFor();
+  await page.getByText(/^BTC-USD · SOL-USD$/).waitFor();
+  await page.getByRole("button", { name: "Remove ETH-USD" }).click();
+  await page.getByRole("button", { name: "Remove BTC-USD" }).click();
+  await page.getByText("Pick at least two assets").waitFor();
+});
+
 await step("price alert set, listed and deleted", async () => {
   await page.goto(`${BASE}/markets/ETH-USD`);
   await page.getByRole("button", { name: "Price alert" }).click();

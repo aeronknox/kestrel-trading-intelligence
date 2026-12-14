@@ -751,6 +751,23 @@ export interface AssetStats {
   histogram?: { lo: number | null; hi: number | null; count: number }[];
 }
 
+/** Assets side by side. Fields past `note` are absent when they share too few days. */
+export interface AssetCompare {
+  symbols: string[];
+  days: number;
+  min_days: number;
+  meta: DataMeta | null;
+  days_used: number;
+  note?: string;
+  start?: string;
+  end?: string;
+  dates?: string[];
+  /** each close as 100 × close / first close */
+  rebased?: Record<string, number[]>;
+  stats?: Record<string, Pick<Required<AssetStats>, "window_return_pct" | "volatility_annual_pct" | "max_drawdown_pct" | "up_days_pct" | "best_day" | "worst_day">>;
+  correlation?: { symbols: string[]; matrix: (number | null)[][]; average: number | null };
+}
+
 export interface HistoryCoverage {
   symbol: string;
   timeframe: Timeframe;

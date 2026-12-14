@@ -52,7 +52,7 @@ def histogram(returns_pct: pd.Series, std_pct: float) -> list[dict]:
     ]
 
 
-def _day(ts: object) -> str:
+def day(ts: object) -> str:
     return ts.date().isoformat() if isinstance(ts, datetime | pd.Timestamp) else str(ts)
 
 
@@ -70,8 +70,8 @@ def return_stats(closes: pd.Series, asset_class: AssetClass) -> dict:
     best, worst = rets.idxmax(), rets.idxmin()
     return {
         "days_used": len(rets),
-        "start": _day(closes.index[0]),
-        "end": _day(closes.index[-1]),
+        "start": day(closes.index[0]),
+        "end": day(closes.index[-1]),
         "last_close": last,
         "returns": {
             f"{n}d": (last / float(closes.iloc[-1 - n]) - 1) * 100 if len(closes) > n else None for n in PERIODS
@@ -83,11 +83,11 @@ def return_stats(closes: pd.Series, asset_class: AssetClass) -> dict:
         "volatility_annual_pct": std * math.sqrt(per_year),
         "days_per_year": per_year,
         "up_days_pct": float((rets > 0).mean() * 100),
-        "best_day": {"date": _day(best), "pct": float(rets[best])},
-        "worst_day": {"date": _day(worst), "pct": float(rets[worst])},
+        "best_day": {"date": day(best), "pct": float(rets[best])},
+        "worst_day": {"date": day(worst), "pct": float(rets[worst])},
         "max_drawdown_pct": float(dd.min()),
-        "max_drawdown_peak": _day(closes.loc[:trough].idxmax()),
-        "max_drawdown_trough": _day(trough),
+        "max_drawdown_peak": day(closes.loc[:trough].idxmax()),
+        "max_drawdown_trough": day(trough),
         "below_high_pct": float(dd.iloc[-1]),
         "moves_over_2std": int((rets.abs() > 2 * std).sum()),
         "histogram": histogram(rets, std),

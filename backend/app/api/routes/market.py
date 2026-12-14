@@ -1,5 +1,6 @@
 from collections import OrderedDict
 
+import pandas as pd
 from fastapi import APIRouter, Query, Response
 from pydantic_core import to_json
 
@@ -10,6 +11,7 @@ from app.market_data import return_stats as rs
 from app.market_data.providers.base import TIMEFRAMES
 from app.market_data.service import MarketDataService
 from app.models.enums import AssetClass
+from app.paper_trading import correlation as corr_mod
 from app.schemas.common import DataMeta
 from app.schemas.market import (
     AssetOut,
@@ -161,6 +163,49 @@ async def asset_stats(symbol: str, db: DbSession, _: CurrentUser, days: int = Qu
         return base | rs.return_stats(closes, asset.asset_class)
     except ValueError as exc:
         return base | {"days_used": max(len(closes) - 1, 0), "note": str(exc)}
+
+
+COMPARE_MAX = 5
+COMPARE_STATS = ("window_return_pct", "volatility_annual_pct", "max_drawdown_pct", "up_days_pct", "best_day", "worst_day")
+
+
+@router.get("/compare")
+async def compare_assets(
+    db: DbSession,
+    _: CurrentUser,
+    symbols: str = Query(..., max_length=200, description="2 to 5 comma-separated symbols"),
+    days: int = Query(365, ge=30, le=1000),
+) -> dict:
+    """Assets side by side over the last `days` closed daily candles, on the dates all of them have a close:
+    prices rebased to 100 at the start, each one's return statistics, and how their daily returns correlate."""
+    wanted = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
+    if not 2 <= len(wanted) <= COMPARE_MAX:
+        raise ValidationFailedError(f"Pick 2 to {COMPARE_MAX} different assets to compare.")
+    svc = MarketDataService(db)
+    assets = [await svc.get_asset(s) for s in wanted]
+    closes: dict[str, pd.Series] = {}
+    meta = None
+    for asset in assets:
+        series = await svc.get_candles(asset, "1d", limit=days + 2)
+        meta = meta or series.meta()
+        s = rs.closed_daily_closes(series.candles)
+        s.index = pd.DatetimeIndex(s.index).normalize()  # line up by date: providers may stamp daily bars at different hours
+        closes[asset.symbol] = s[~s.index.duplicated(keep="last")]
+    joined = pd.DataFrame(closes).dropna().sort_index().tail(days + 1)
+    base = {"symbols": [a.symbol for a in assets], "days": days, "min_days": rs.MIN_DAYS, "meta": meta,
+            "days_used": max(len(joined) - 1, 0)}  # fmt: skip
+    if len(joined) - 1 < rs.MIN_DAYS:
+        return base | {"note": f"Only {max(len(joined) - 1, 0)} days of closes shared by these assets; at least {rs.MIN_DAYS} are needed."}
+    rebased = joined / joined.iloc[0] * 100
+    stats = {a.symbol: {k: v for k, v in rs.return_stats(joined[a.symbol], a.asset_class).items() if k in COMPARE_STATS} for a in assets}
+    return base | {
+        "start": rs.day(joined.index[0]),
+        "end": rs.day(joined.index[-1]),
+        "dates": [rs.day(t) for t in joined.index],
+        "rebased": {sym: [round(float(v), 4) for v in rebased[sym]] for sym in rebased.columns},
+        "stats": stats,
+        "correlation": corr_mod.correlation(joined.pct_change().dropna()),
+    }
 
 
 @router.get("/sentiment", response_model=SentimentOut)

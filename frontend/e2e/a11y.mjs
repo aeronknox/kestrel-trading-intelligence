@@ -77,7 +77,7 @@ for (const [symbol, quantity] of [["BTC-USD", 0.001], ["ETH-USD", 0.05]]) {
   await page.request.post(`${BASE}/api/v1/paper/orders`, { data: { symbol, side: "buy", order_type: "market", quantity } });
 }
 
-const pages = ["/dashboard", "/markets", "/markets?view=heatmap", "/markets/BTC-USD", "/analysis", "/assistant", "/strategies", `/strategies/${sid}`,
+const pages = ["/dashboard", "/markets", "/markets?view=heatmap", "/markets/BTC-USD", "/markets/compare?symbols=BTC-USD,ETH-USD,SOL-USD", "/analysis", "/assistant", "/strategies", `/strategies/${sid}`,
   "/strategies/new", "/backtests", `/backtests/${backtests[0].id}`, "/research", "/research/new", `/research/${sweep.id}`,
   "/alerts", "/paper-trading", "/portfolio", "/journal", "/settings"];
 
