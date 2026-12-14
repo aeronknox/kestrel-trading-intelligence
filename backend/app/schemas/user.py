@@ -73,11 +73,16 @@ class ChangePasswordRequest(BaseModel):
     _pw = field_validator("new_password")(_validate_password)
 
 
+# Notification kinds that can be turned off. Margin calls can't: they close positions.
+MutableNotification = Literal["order_filled", "order_rejected", "order_expired", "order_triggered", "price_alert", "drawdown"]
+
+
 class UserSettingsOut(ORMModel):
     default_timeframe: str
     default_symbol: str
     risk_tolerance: str
     preferences: dict
+    muted_notifications: list[str] | None = None
 
 
 class UserSettingsUpdate(BaseModel):
@@ -85,6 +90,7 @@ class UserSettingsUpdate(BaseModel):
     default_symbol: str | None = Field(None, max_length=32)
     risk_tolerance: Literal["conservative", "moderate", "aggressive"] | None = None
     preferences: dict | None = None
+    muted_notifications: list[MutableNotification] | None = Field(None, description="Kinds to turn off; [] turns all back on")
 
 
 class UserOut(ORMModel):

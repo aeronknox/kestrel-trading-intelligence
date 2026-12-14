@@ -52,6 +52,8 @@ async def update_settings(body: UserSettingsUpdate, user: CurrentUser, db: DbSes
     if user.settings is None:
         user.settings = UserSettings()
     for key, value in body.model_dump(exclude_none=True).items():
+        if key == "muted_notifications":
+            value = sorted(set(value))
         setattr(user.settings, key, value.upper() if key == "default_symbol" else value)
     await db.flush()
     return user.settings

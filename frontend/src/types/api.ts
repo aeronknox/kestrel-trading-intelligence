@@ -9,7 +9,11 @@ export interface UserSettings {
   default_symbol: string;
   risk_tolerance: "conservative" | "moderate" | "aggressive";
   preferences: Record<string, unknown>;
+  /** Notification kinds turned off (margin calls can't be). */
+  muted_notifications?: string[] | null;
 }
+
+export type MutableNotification = "order_filled" | "order_rejected" | "order_expired" | "order_triggered" | "price_alert" | "drawdown";
 
 export interface User {
   id: number;

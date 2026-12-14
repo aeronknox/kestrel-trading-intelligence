@@ -673,6 +673,16 @@ await step("settings save preferences", async () => {
   await page.goto(`${BASE}/settings`);
   await page.getByRole("button", { name: /Save preferences/ }).click();
   await toast(/Preferences saved/);
+  // Turn "Orders filled" notifications off: it sticks after a reload; then back on.
+  const filled = page.getByRole("switch", { name: "Orders filled" });
+  await filled.click();
+  await page.waitForResponse((r) => r.url().includes("/users/me/settings") && r.request().method() === "PATCH");
+  await page.reload();
+  if ((await filled.getAttribute("aria-checked")) !== "false") throw new Error("muting didn't stick");
+  await filled.click();
+  await page.waitForResponse((r) => r.url().includes("/users/me/settings") && r.request().method() === "PATCH");
+  await page.reload();
+  if ((await filled.getAttribute("aria-checked")) !== "true") throw new Error("unmuting didn't stick");
 });
 
 await step("duplicate a strategy", async () => {

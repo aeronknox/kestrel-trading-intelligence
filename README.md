@@ -18,6 +18,7 @@ An AI-assisted market research, backtesting and **paper-trading** platform for c
 | Portfolio | Equity and drawdown history compared with simply holding BTC from the first snapshot (BTC candles from the market data feed; nothing is drawn where they don't reach back), allocation, trade statistics, a correlation matrix of your holdings (daily returns over 30, 90 or 180 days, with the most correlated pairs), a P&L calendar (each day's realized P&L from closing fills, after fees, grouped in your browser's timezone, with green and red days and the best and worst day) |
 | Journal | Every paper round trip (from flat, into a position, back to flat) with its P&L and holding time. Record the setup, your state of mind, how well you followed the plan, notes and the lesson; the journal shows win rate and expectancy by setup, by state of mind, by asset, by weekday and by 4-hour time of day (when the trade was opened, in your timezone), flags unreviewed trades, and exports to CSV. Each trade's result is also measured in R (multiples of the initial risk), from the stop-loss on its entry, the first protective stop, or a planned stop you record; an R curve charts each trade's R and the running total, with the worst drawdown in R and the longest losing streak |
 | Assistant | Chat grounded in platform data through tool calls; reports missing data as unavailable |
+| Notifications | Settings has a switch per notification kind (fills, rejections, expiries, stop-limits not filled, price alerts, drawdown alerts): a kind turned off isn't shown or sent to the webhook. Margin calls are always shown |
 | Sessions | Settings lists where the account is signed in (browser and system, address, last active) and signs out one device or everywhere else |
 | Your data | Download everything stored about you as one JSON file (password hashes, sign-in tokens and the webhook secret are left out), or delete your account: it asks for your password and removes every strategy, backtest, simulated trade, journal entry, alert and chat. Security log entries stay, without your email address. The only admin can't delete their own account |
 | Admin | Role management, account disabling, audit log viewer |
@@ -202,7 +203,7 @@ cd backend && python -m app.cli promote-admin you@example.com    # or demote-adm
 ### Tests
 
 ```bash
-cd backend  && pytest                  # 319 tests: indicators (incl. Wilder reference values),
+cd backend  && pytest                  # 321 tests: indicators (incl. Wilder reference values),
                                        # backtester (long and short), optimization and walk-forward
                                        # look-ahead checks, multi-asset tests, ML leakage, signals,
                                        # auth/RBAC, email tokens, demo sandboxes, rate limiting,

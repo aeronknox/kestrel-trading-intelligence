@@ -25,6 +25,11 @@ PROTECTIVE = ("Stop-loss", "Take-profit", "Trailing stop", "Partial take-profit"
 NAMED = (*PROTECTIVE, "Recurring buy")  # notes the system sets, used as the order's name
 
 
+def muted(settings: UserSettings | None, kind: str) -> bool:
+    """Whether the user turned this kind of notification off (margin calls can't be)."""
+    return bool(settings and settings.muted_notifications and kind in settings.muted_notifications and kind != "margin_call")
+
+
 def _price(v: float | None) -> str:
     return "—" if v is None else f"{v:,.2f}" if v >= 1 else f"{v:.6g}"
 
@@ -84,6 +89,8 @@ async def notify_order(
     else:
         return None
     settings = await session.scalar(select(UserSettings).where(UserSettings.user_id == user_id))
+    if muted(settings, kind):
+        return None
     pending = bool(settings and settings.webhook_orders and settings.webhook_url and settings.webhook_secret)
     note = Notification(user_id=user_id, kind=kind, title=title, message=f"{message} {DISCLAIMER}", symbol=symbol,
                         order_id=order.id, webhook_pending=pending)  # fmt: skip

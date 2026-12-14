@@ -16,6 +16,7 @@ import { api } from "@/services/api";
 import { TIMEFRAMES, type Timeframe, type UserSettings } from "@/types/api";
 
 import { AccountDataCard } from "./account-data-card";
+import { NotificationsCard } from "./notifications-card";
 import { SessionsCard } from "./sessions-card";
 import { WebhookCard } from "./webhook-card";
 
@@ -131,6 +132,7 @@ export function SettingsView() {
           </CardContent>
         </Card>
 
+        <NotificationsCard muted={me.data.settings?.muted_notifications ?? []} />
         <WebhookCard isDemo={me.data.is_demo} />
 
         {!me.data.is_demo && (

@@ -12,6 +12,7 @@ from app.models.notification import Notification
 from app.models.paper import PaperPortfolio, PortfolioSnapshot
 from app.models.user import UserSettings
 from app.paper_trading.service import PaperTradingService
+from app.services.notifications import muted
 
 logger = get_logger(__name__)
 
@@ -50,6 +51,8 @@ async def check_portfolio(session, pf: PaperPortfolio) -> int:  # type: ignore[n
         return 0  # already told about this drawdown; re-armed by a new high
     pf.drawdown_alert_peak = peak
     settings = await session.scalar(select(UserSettings).where(UserSettings.user_id == pf.user_id))
+    if muted(settings, "drawdown"):
+        return 0
     webhook = bool(settings and settings.webhook_orders and settings.webhook_url and settings.webhook_secret)
     session.add(Notification(
         user_id=pf.user_id, kind="drawdown", title=f"Portfolio down {drawdown:.1f}% from its high",

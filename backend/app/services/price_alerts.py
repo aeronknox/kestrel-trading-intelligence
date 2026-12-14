@@ -13,6 +13,7 @@ from app.market_data.service import MarketDataService
 from app.models.notification import Notification
 from app.models.price_alert import PriceAlert
 from app.models.user import UserSettings
+from app.services.notifications import muted
 
 logger = get_logger(__name__)
 
@@ -40,15 +41,18 @@ async def check_price_alerts() -> int:
         if not alerts:
             return 0
         tickers = await MarketDataService(session).get_tickers(list({a.asset_id: a.asset for a in alerts}.values()))
-        webhook_ready: dict[int, bool] = {}
+        owners: dict[int, UserSettings | None] = {}
         for alert in alerts:
             t = tickers.get(alert.asset.symbol)
             if t is None or not alert.hit(t.price):
                 continue
             alert.triggered_at, alert.triggered_price = datetime.now(UTC), t.price
-            if alert.notify_webhook and alert.user_id not in webhook_ready:
-                s = await session.scalar(select(UserSettings).where(UserSettings.user_id == alert.user_id))
-                webhook_ready[alert.user_id] = bool(s and s.webhook_url and s.webhook_secret)
+            if alert.user_id not in owners:
+                owners[alert.user_id] = await session.scalar(select(UserSettings).where(UserSettings.user_id == alert.user_id))
+            s = owners[alert.user_id]
+            fired += 1
+            if muted(s, "price_alert"):
+                continue  # fired (and shown as such in the list), but the user turned these notifications off
             if alert.condition == "move":
                 change = (t.price / alert.created_price - 1) * 100
                 message = (f"{alert.asset.symbol} traded at {_price(t.price)}, {'up' if change > 0 else 'down'} {abs(change):.2f}% "
@@ -61,9 +65,8 @@ async def check_price_alerts() -> int:
             session.add(Notification(
                 user_id=alert.user_id, kind="price_alert", title=f"Price alert · {describe(alert)}",
                 message=f"{message} {DISCLAIMER}", symbol=alert.asset.symbol,
-                webhook_pending=alert.notify_webhook and webhook_ready.get(alert.user_id, False),
+                webhook_pending=alert.notify_webhook and bool(s and s.webhook_url and s.webhook_secret),
             ))  # fmt: skip
-            fired += 1
         await session.commit()
     if fired:
         logger.info("price_alerts_fired", count=fired)
