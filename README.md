@@ -203,7 +203,7 @@ cd backend && python -m app.cli promote-admin you@example.com    # or demote-adm
 ### Tests
 
 ```bash
-cd backend  && pytest                  # 328 tests: indicators (incl. Wilder reference values),
+cd backend  && pytest                  # 330 tests: indicators (incl. Wilder reference values),
                                        # backtester (long and short), optimization and walk-forward
                                        # look-ahead checks, multi-asset tests, ML leakage, signals,
                                        # auth/RBAC, email tokens, demo sandboxes, rate limiting,
@@ -214,7 +214,7 @@ cd backend  && python scripts/loadtest.py --url http://localhost:8000 --users 20
                                        # load test: concurrent demo visitors browsing the API
                                        # (needs DEMO_MODE=true and raised rate limits on the target)
 cd frontend && npm run lint            # ESLint
-cd frontend && npm test                # 45 unit tests: rule builder, formatters, sweep-grid helpers, CSP, form validation messages, calendar grid, buy-and-hold benchmark, trade markers, market sorting
+cd frontend && npm test                # 49 unit tests: rule builder, formatters, sweep-grid helpers, CSP, form validation messages, calendar grid, buy-and-hold benchmark, trade markers, market and performance sorting
 cd frontend && npm run typecheck && npm run build
 cd frontend && npx playwright install chromium && npm run e2e
                                        # 53 browser flows against a running stack (:3000 + :8000)

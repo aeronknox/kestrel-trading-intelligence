@@ -4,8 +4,8 @@ import pandas as pd
 from fastapi import APIRouter, Query, Response
 from pydantic_core import to_json
 
-from app.api.deps import CurrentUser, DbSession
-from app.core.exceptions import PermissionDeniedError, ValidationFailedError
+from app.api.deps import CurrentUser, DbSession, rate_limit
+from app.core.exceptions import AppError, PermissionDeniedError, ValidationFailedError
 from app.indicators.technical import add_standard_indicators, candles_to_frame, columns_to_points, latest_snapshot
 from app.market_data import return_stats as rs
 from app.market_data.providers.base import TIMEFRAMES
@@ -163,6 +163,35 @@ async def asset_stats(symbol: str, db: DbSession, _: CurrentUser, days: int = Qu
         return base | rs.return_stats(closes, asset.asset_class)
     except ValueError as exc:
         return base | {"days_used": max(len(closes) - 1, 0), "note": str(exc)}
+
+
+PERFORMANCE_DAYS = 365
+
+
+@router.get("/performance", dependencies=[rate_limit("backtest", "compute_rate_limit_per_minute")])
+async def performance(db: DbSession, _: CurrentUser) -> dict:
+    """Every tracked asset's returns over 7, 30, 90 and 365 days, with annualized volatility and distance from its
+    high over the last year, from closed daily candles. An asset whose prices can't be had is listed with a note."""
+    svc = MarketDataService(db)
+    rows: list[dict] = []
+    meta = None
+    for asset in await svc.list_assets():
+        row: dict = {"symbol": asset.symbol, "name": asset.name, "asset_class": asset.asset_class.value}
+        try:
+            series = await svc.get_candles(asset, "1d", limit=PERFORMANCE_DAYS + 2)
+        except AppError as exc:
+            rows.append(row | {"note": exc.message})
+            continue
+        meta = meta or series.meta()
+        closes = rs.closed_daily_closes(series.candles).tail(PERFORMANCE_DAYS + 1)
+        row |= {"stale": series.stale, "days_used": max(len(closes) - 1, 0)}
+        try:
+            s = rs.return_stats(closes, asset.asset_class)
+        except ValueError as exc:
+            rows.append(row | {"note": str(exc)})
+            continue
+        rows.append(row | {k: s[k] for k in ("last_close", "returns", "volatility_annual_pct", "below_high_pct", "max_drawdown_pct", "end")})
+    return {"days": PERFORMANCE_DAYS, "min_days": rs.MIN_DAYS, "assets": rows, "meta": meta or _meta(svc).model_dump(mode="json")}
 
 
 COMPARE_MAX = 5

@@ -130,6 +130,16 @@ await step("markets watchlist star toggle", async () => {
   await page.waitForURL(/\/markets\?view=heatmap$/);
   await page.getByRole("link", { name: /^BTC [+-]?[\d.]+% 24h change,/ }).click();
   await page.waitForURL(/\/markets\/BTC-USD$/);
+  // The performance view: returns over several windows, sortable; 1y best first reads high to low.
+  await page.goto(`${BASE}/markets`);
+  await page.getByRole("radio", { name: "Performance" }).click();
+  await page.waitForURL(/\/markets\?view=performance$/);
+  await page.getByRole("columnheader", { name: "From 1y high" }).waitFor();
+  await page.getByRole("button", { name: "1y", exact: true }).click();
+  await page.locator('th[aria-sort="descending"]').filter({ hasText: "1y" }).waitFor();
+  const yearly = (await page.locator("tbody tr td:nth-child(5)").allInnerTexts()).map((s) => Number(s.replace(/[^\d.-]/g, "").replace(/^-?$/, "NaN")));
+  const ok = yearly.filter((n) => Number.isFinite(n));
+  if (ok.length < 2 || ok.some((n, i) => i && n > ok[i - 1] + 1e-9)) throw new Error(`1y return not sorted high to low: ${yearly.join(", ")}`);
   await page.goto(`${BASE}/markets`);
 });
 

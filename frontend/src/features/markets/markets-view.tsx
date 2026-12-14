@@ -17,10 +17,12 @@ import { api } from "@/services/api";
 
 import { AddAssetDialog } from "./add-asset-dialog";
 import { MarketHeatmap } from "./market-heatmap";
+import { MarketPerformance } from "./market-performance";
 import { MarketTable } from "./market-table";
 import { useWatchlist } from "./use-watchlist";
 
-type View = "table" | "heatmap";
+type View = "table" | "performance" | "heatmap";
+const VIEWS: View[] = ["table", "performance", "heatmap"];
 
 export function MarketsView() {
   const overview = useQuery({ queryKey: ["market-overview"], queryFn: api.market.overview, refetchInterval: 60_000 });
@@ -30,8 +32,8 @@ export function MarketsView() {
   // The view is in the URL (?view=heatmap), so it survives a reload and can be linked to.
   const params = useSearchParams();
   const router = useRouter();
-  const view: View = params.get("view") === "heatmap" ? "heatmap" : "table";
-  const setView = (v: View) => router.replace(v === "heatmap" ? "/markets?view=heatmap" : "/markets", { scroll: false });
+  const view: View = VIEWS.find((v) => v === params.get("view")) ?? "table";
+  const setView = (v: View) => router.replace(v === "table" ? "/markets" : `/markets?view=${v}`, { scroll: false });
 
   const rows = useMemo(() => {
     let r = overview.data?.assets ?? [];
@@ -64,6 +66,7 @@ export function MarketsView() {
             </div>
             <Segmented value={view} onValueChange={(v) => setView(v as View)} label="View">
                 <SegmentedItem value="table">Table</SegmentedItem>
+                <SegmentedItem value="performance">Performance</SegmentedItem>
                 <SegmentedItem value="heatmap">Heatmap</SegmentedItem>
               </Segmented>
           </div>
@@ -76,9 +79,11 @@ export function MarketsView() {
           ) : rows.length === 0 ? (
             <EmptyState icon={Star} title={tab === "watchlist" ? "No assets on your watchlist" : "No assets match"} description={tab === "watchlist" ? "Click the star next to any asset to add it." : undefined} />
           ) : (
-            view === "heatmap" ? <MarketHeatmap rows={rows} /> : <MarketTable rows={rows} watchlist={watched} onToggleWatch={toggle} />
+            view === "heatmap" ? <MarketHeatmap rows={rows} />
+              : view === "performance" ? <MarketPerformance symbols={new Set(rows.map((r) => r.asset.symbol))} />
+              : <MarketTable rows={rows} watchlist={watched} onToggleWatch={toggle} />
           )}
-          <DataSource meta={overview.data?.meta} className="px-3 pt-3" />
+          {view !== "performance" && <DataSource meta={overview.data?.meta} className="px-3 pt-3" />}
         </CardContent>
       </Card>
     </>

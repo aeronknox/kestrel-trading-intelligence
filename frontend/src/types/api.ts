@@ -751,6 +751,29 @@ export interface AssetStats {
   histogram?: { lo: number | null; hi: number | null; count: number }[];
 }
 
+/** One row of the Markets performance view; `note` instead of numbers when prices or history are missing. */
+export interface AssetPerformance {
+  symbol: string;
+  name: string;
+  asset_class: Asset["asset_class"];
+  note?: string;
+  stale?: boolean;
+  days_used?: number;
+  last_close?: number;
+  returns?: Record<"7d" | "30d" | "90d" | "365d", number | null>;
+  volatility_annual_pct?: number;
+  below_high_pct?: number;
+  max_drawdown_pct?: number;
+  end?: string;
+}
+
+export interface MarketPerformance {
+  days: number;
+  min_days: number;
+  assets: AssetPerformance[];
+  meta: DataMeta;
+}
+
 /** Assets side by side. Fields past `note` are absent when they share too few days. */
 export interface AssetCompare {
   symbols: string[];
