@@ -278,6 +278,16 @@ await step("run backtest from dialog", async () => {
   await page.getByRole("dialog").getByRole("button", { name: /Run backtest/ }).click();
   await page.waitForURL(/\/backtests\/\d+$/, { timeout: 30000 });
   await page.getByText("Equity curve").waitFor();
+  // Trade analysis of the run's own trades, whenever it made any.
+  const tradeCount = Number((await page.getByText(/^Trades \(\d+\)$/).innerText()).match(/\d+/)[0]);
+  if (tradeCount > 0) {
+    await page.getByText("Trade analysis", { exact: true }).waitFor();
+    await page.getByText(/^From the \d+ closed trades? of this hypothetical run/).waitFor();
+    await page.getByText("Payoff ratio").waitFor();
+    await page.getByRole("columnheader", { name: "Avg return" }).waitFor();
+  } else if (await page.getByText("Trade analysis", { exact: true }).count()) {
+    throw new Error("trade analysis shown for a run without trades");
+  }
   // Luck check: resample the backtest's own trades (needs 5 closed trades).
   const luck = page.getByRole("button", { name: "Run", exact: true });
   if (await luck.isEnabled()) {

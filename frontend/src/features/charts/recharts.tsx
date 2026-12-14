@@ -251,7 +251,7 @@ export function SeasonalityBars({ buckets, height = 200 }: { buckets: SeasonBuck
 }
 
 /** Count of daily returns per bin; the end bins also hold everything beyond them. */
-export function ReturnHistogram({ bins, height = 180 }: { bins: { lo: number | null; hi: number | null; count: number }[]; height?: number }) {
+export function ReturnHistogram({ bins, height = 180, unit = "days" }: { bins: { lo: number | null; hi: number | null; count: number }[]; height?: number; unit?: string }) {
   const label = (b: { lo: number | null; hi: number | null }) =>
     b.lo === null ? `≤ ${b.hi}%` : b.hi === null ? `≥ ${b.lo}%` : `${b.lo}% to ${b.hi}%`;
   const data = bins.map((b) => ({ ...b, name: label(b), mid: b.lo === null ? b.hi! : b.hi === null ? b.lo : (b.lo + b.hi) / 2 }));
@@ -269,7 +269,7 @@ export function ReturnHistogram({ bins, height = 180 }: { bins: { lo: number | n
           content={({ active, payload }) =>
             active && payload?.[0] ? (
               <TooltipBox>
-                {payload[0].payload.name}: <span className="font-medium">{payload[0].value as number} days</span>
+                {payload[0].payload.name}: <span className="font-medium">{payload[0].value as number} {unit}</span>
               </TooltipBox>
             ) : null
           }

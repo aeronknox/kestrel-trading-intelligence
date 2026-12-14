@@ -21,17 +21,9 @@ import { cn } from "@/lib/utils";
 import { api } from "@/services/api";
 import type { Backtest } from "@/types/api";
 
+import { EXIT_LABEL } from "./exit-labels";
 import { MonteCarloCard } from "./monte-carlo-card";
-
-const EXIT_LABEL: Record<string, string> = {
-  signal: "Exit signal",
-  stop_loss: "Stop-loss",
-  take_profit: "Take-profit",
-  trailing_stop: "Trailing stop",
-  time_limit: "Time limit",
-  end_of_data: "End of data",
-  margin_call: "Margin call",
-};
+import { TradeAnalysisCard } from "./trade-analysis-card";
 
 // -------------------------------------------------------------------- list
 export function BacktestListView() {
@@ -217,6 +209,7 @@ export function BacktestDetailView({ id }: { id: number }) {
               </CardContent>
             </Card>
           </div>
+          <TradeAnalysisCard trades={bt.trades ?? []} timeframe={bt.timeframe} />
           <MonteCarloCard backtestId={bt.id} closedTrades={(bt.trades ?? []).filter((t) => t.exit_time != null).length} />
           <Card>
             <CardHeader><CardTitle>Trades ({bt.trades?.length ?? 0})</CardTitle></CardHeader>
